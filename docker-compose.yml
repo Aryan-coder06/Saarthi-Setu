@@ -24,7 +24,6 @@ services:
       PORT: "3000"
       RULE_ENGINE_URL: http://rule-engine:3000/api/v1/match
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-shubh_enhi_ads}
     depends_on:
       rule-engine:
         condition: service_healthy

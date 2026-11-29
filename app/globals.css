@@ -283,3 +283,15 @@ body.landing-motion-ready::before{height:6px;background:linear-gradient(90deg,#e
 @media(max-width:860px){.demo-layout{grid-template-columns:1fr}.demo-story{padding:38px}.demo-kicker{margin-top:42px}.demo-pointer{padding-top:30px}.demo-arrow{font-size:92px}.demo-stage{padding:22px;gap:22px}}
 @media(max-width:620px){.demo-section{padding:55px 20px}.demo-layout{box-shadow:7px 7px var(--ink)}.demo-story{padding:27px}.demo-story h2{font-size:clamp(53px,13vw,75px)}.demo-kicker{margin-top:37px}.demo-lead{font-size:18px}.demo-pointer{font-size:20px}.demo-arrow{font-size:82px}.demo-stage-top,.demo-stage-bottom{font-size:9px}.demo-stage{padding:16px;gap:18px}.demo-player{width:min(100%,310px)}}
 @media(prefers-reduced-motion:reduce){.demo-arrow{animation:none}}
+
+/* Speaking voice selection on the guest entry screen. */
+.entry-card .voice-choice{min-width:0;margin:22px 0 0;padding:0;border:0}
+.entry-card .voice-choice legend{padding:0;font-weight:750}
+.voice-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.entry-card .voice-options label{position:relative;min-height:58px;margin:0;padding:12px 16px;display:flex;align-items:center;gap:11px;border:2px solid var(--ink);background:#fff;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}
+.entry-card .voice-options label.selected{background:var(--green-light);box-shadow:5px 5px var(--ink)}
+.entry-card .voice-options label:hover{background:var(--saffron-light)}
+.entry-card .voice-options label:focus-within{outline:3px solid var(--green);outline-offset:3px}
+.entry-card .voice-options input{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0}
+.entry-card .voice-options span{font-weight:750}
+.entry-card .voice-choice>p{margin-top:9px;font-size:13px;line-height:1.4}

@@ -43,7 +43,7 @@ Saarthi Setu turns a conversation into a structured, **user-confirmed** profile,
 ### What works in this prototype
 
 - 🎙️ **Voice input:** browser recording is converted to mono 16 kHz WAV and sent to Sarvam Saaras v4 for speech-to-text. The user reviews or edits the transcript before sending it.
-- 🌐 **Multilingual chat:** the visitor chooses a language or uses automatic detection. Sarvam handles translation, language interpretation and conversational replies. Sarvam Bulbul v4 Flash speaks replies in its supported languages; a browser voice is used when available for others.
+- 🌐 **Multilingual chat:** the visitor chooses a language or uses automatic detection. Sarvam handles translation, language interpretation and conversational replies. Visitors choose a female or male Sarvam voice at entry; Bulbul speaks replies in its supported languages, with a browser voice used when available for others.
 - 🧠 **Conversation memory:** explicit facts from earlier user messages can fill missing profile fields. New corrections take priority over older statements. The left panel shows the current understanding and supports manual edits.
 - ✅ **Confirmation gate:** all nine core fields must be present. Saarthi reads back the details and waits for confirmation; corrections return to this step. Scheme results remain hidden until confirmation.
 - 📐 **Rule-based matching:** the bundled Rule Engine checks eligibility rules, ranks matches and prepares document guidance. The report displays only results the engine marks `ELIGIBLE`.
