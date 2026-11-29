@@ -3,6 +3,38 @@ import { REQUIRED, FIELDS, present, display, inconsistent, question } from '../.
 
 const api = 'https://api.sarvam.ai/v1/chat/completions';
 const fields = ['age', 'gender', 'social_category', 'state', 'activity', 'income_annual', 'project_cost', 'loan_required', 'existing_business', 'purpose'];
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function requestRuleEngine(body) {
+  const url = process.env.RULE_ENGINE_URL || 'http://127.0.0.1:3000/api/v1/match';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      // A separate free Render service may need about a minute to wake after idling.
+      const response = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        signal: AbortSignal.timeout(attempt === 0 ? 75000 : 30000), cache: 'no-store',
+      });
+      if ([502, 503, 504].includes(response.status)) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (!result || typeof result !== 'object') throw new Error('Invalid Rule Engine response');
+      return { response, result };
+    } catch (error) {
+      console.error('[Saarthi match] Rule Engine request failed', { attempt: attempt + 1, name: error?.name || 'Error', message: String(error?.message || '').slice(0, 100) });
+      if (attempt === 0) await wait(500);
+    }
+  }
+  throw new Error('Scheme service is temporarily unavailable. Please retry in a moment.');
+}
+
+export async function GET() {
+  try {
+    const url = new URL('/health', process.env.RULE_ENGINE_URL || 'http://127.0.0.1:3000/api/v1/match');
+    const response = await fetch(url, { signal: AbortSignal.timeout(85000), cache: 'no-store' });
+    return Response.json({ ready: response.ok }, { status: response.ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return Response.json({ ready: false }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+}
 
 async function askSarvam(messages, maxTokens = 500) {
   const key = process.env.SARVAM_API_KEY;
@@ -211,11 +243,7 @@ export async function POST(request) {
     }
     delete body.confirm_profile;
     delete body.awaiting_confirmation;
-    const response = await fetch(process.env.RULE_ENGINE_URL || 'http://127.0.0.1:3000/api/v1/match', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20000), cache: 'no-store',
-    });
-    const result = await response.json();
+    const { response, result } = await requestRuleEngine(body);
     if (!response.ok || result.success === false) return Response.json(result, { status: response.status });
     if (!ready) {
       const missingCore = REQUIRED.filter(field => !present(body.profile[field]));
@@ -236,6 +264,8 @@ export async function POST(request) {
     }
     return Response.json({ ...result, assistant_reply: localized, conversation_language_code: language, detected_language_code: language, english_text: englishText }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    return Response.json({ error: error?.message === 'AI service is not configured' ? error.message : 'AI or Rule Engine unavailable' }, { status: 502 });
+    const message = error?.message === 'AI service is not configured' || error?.message === 'Scheme service is temporarily unavailable. Please retry in a moment.'
+      ? error.message : 'AI or Rule Engine unavailable';
+    return Response.json({ error: message }, { status: message.startsWith('Scheme service') ? 503 : 502 });
   }
 }

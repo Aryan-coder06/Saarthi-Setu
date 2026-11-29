@@ -20,6 +20,7 @@ export function Orb({small=false,active=false}){return <div className={'orb '+(s
 export default class Landing extends React.Component{
  state={menu:false,videoPlaying:false,install:null};
  componentDidMount(){
+  fetch('/api/match',{cache:'no-store'}).catch(()=>{});
   this.onInstall=e=>{e.preventDefault();this.setState({install:e})};
   window.addEventListener('beforeinstallprompt',this.onInstall);
   const targets=document.querySelectorAll('.reveal');
