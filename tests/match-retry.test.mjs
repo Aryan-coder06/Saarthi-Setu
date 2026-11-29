@@ -7,7 +7,12 @@ test('scheme matching recovers when the Rule Engine returns a temporary gateway 
   const previousUrl = process.env.RULE_ENGINE_URL;
   process.env.RULE_ENGINE_URL = 'http://mock-engine.test/api/v1/match';
   let attempts = 0;
+  let healthChecks = 0;
   globalThis.fetch = async url => {
+    if (String(url) === 'http://mock-engine.test/health') {
+      healthChecks++;
+      return new Response('warming', { status: healthChecks === 1 ? 502 : 200 });
+    }
     assert.equal(url, process.env.RULE_ENGINE_URL);
     attempts++;
     if (attempts === 1) return new Response('Waking up', { status: 503 });
@@ -26,6 +31,7 @@ test('scheme matching recovers when the Rule Engine returns a temporary gateway 
     assert.equal(response.status, 200);
     assert.equal(result.status, 'NEEDS_MORE_INFO');
     assert.equal(attempts, 2);
+    assert.equal(healthChecks, 2);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.RULE_ENGINE_URL;

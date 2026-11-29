@@ -5,6 +5,22 @@ const api = 'https://api.sarvam.ai/v1/chat/completions';
 const fields = ['age', 'gender', 'social_category', 'state', 'activity', 'income_annual', 'project_cost', 'loan_required', 'existing_business', 'purpose'];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function waitForRuleEngine(url) {
+  const healthUrl = new URL('/health', url);
+  const deadline = Date.now() + 85000;
+  while (Date.now() < deadline) {
+    try {
+      const remaining = deadline - Date.now();
+      const response = await fetch(healthUrl, {
+        signal: AbortSignal.timeout(Math.max(1000, Math.min(25000, remaining))), cache: 'no-store',
+      });
+      if (response.ok) return true;
+    } catch { /* A sleeping instance can reject early probes. */ }
+    if (Date.now() < deadline) await wait(3000);
+  }
+  return false;
+}
+
 async function requestRuleEngine(body) {
   const url = process.env.RULE_ENGINE_URL || 'http://127.0.0.1:3000/api/v1/match';
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -12,7 +28,7 @@ async function requestRuleEngine(body) {
       // A separate free Render service may need about a minute to wake after idling.
       const response = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-        signal: AbortSignal.timeout(attempt === 0 ? 75000 : 30000), cache: 'no-store',
+        signal: AbortSignal.timeout(attempt === 0 ? 20000 : 30000), cache: 'no-store',
       });
       if ([502, 503, 504].includes(response.status)) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
@@ -20,20 +36,15 @@ async function requestRuleEngine(body) {
       return { response, result };
     } catch (error) {
       console.error('[Saarthi match] Rule Engine request failed', { attempt: attempt + 1, name: error?.name || 'Error', message: String(error?.message || '').slice(0, 100) });
-      if (attempt === 0) await wait(500);
+      if (attempt === 0) await waitForRuleEngine(url);
     }
   }
   throw new Error('Scheme service is temporarily unavailable. Please retry in a moment.');
 }
 
 export async function GET() {
-  try {
-    const url = new URL('/health', process.env.RULE_ENGINE_URL || 'http://127.0.0.1:3000/api/v1/match');
-    const response = await fetch(url, { signal: AbortSignal.timeout(85000), cache: 'no-store' });
-    return Response.json({ ready: response.ok }, { status: response.ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
-  } catch {
-    return Response.json({ ready: false }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
-  }
+  const ready = await waitForRuleEngine(process.env.RULE_ENGINE_URL || 'http://127.0.0.1:3000/api/v1/match');
+  return Response.json({ ready }, { status: ready ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function askSarvam(messages, maxTokens = 500) {
