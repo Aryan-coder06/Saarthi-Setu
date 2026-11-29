@@ -1,0 +1,51 @@
+name: Keep Saarthi Setu demo reachable through 2 December
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: saarthi-demo-health
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Request the website and Rule Engine
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # 2 Dec 2026 at 23:59 IST is 18:29 UTC. Disable after that day.
+          cutoff=$(date -u -d '2026-12-02 18:30:00 UTC' +%s)
+          if (( $(date -u +%s) >= cutoff )); then
+            echo 'Demo period ended; disabling this scheduled workflow.'
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/keep-render-awake.yml/disable"
+            exit 0
+          fi
+
+          failed=0
+          for url in \
+            'https://saarthi-setu.onrender.com/' \
+            'https://saarthi-setu-rule-engine.onrender.com/health'; do
+            echo "Checking $url"
+            if curl --fail --silent --show-error --location \
+              --retry 2 --retry-all-errors --retry-delay 5 \
+              --connect-timeout 15 --max-time 120 \
+              --output /dev/null "$url"; then
+              echo 'Healthy'
+            else
+              echo "Check failed: $url"
+              failed=1
+            fi
+          done
+          exit "$failed"
