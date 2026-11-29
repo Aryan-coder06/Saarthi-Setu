@@ -2,7 +2,7 @@ name: Keep Saarthi Setu demo reachable through 2 December
 
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 permissions:
