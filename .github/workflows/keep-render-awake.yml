@@ -1,0 +1,38 @@
+name: Keep demo services awake through 2 December
+
+on:
+  schedule:
+    # Every 10 minutes, offset from the start of the hour to reduce scheduler delays.
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check deadline and ping both Render services
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 2 December 2026, 23:59 IST. Scheduled runs after this date do nothing.
+          cutoff=$(date -u -d '2026-12-02 18:30:00 UTC' +%s)
+          if (( $(date -u +%s) >= cutoff )); then
+            echo 'Demo keep-awake period has ended.'
+            exit 0
+          fi
+
+          for url in \
+            'https://saarthi-setu.onrender.com/' \
+            'https://saarthi-setu-rule-engine.onrender.com/health'; do
+            echo "Checking $url"
+            curl --fail --silent --show-error --location \
+              --retry 2 --retry-all-errors --retry-delay 5 \
+              --connect-timeout 15 --max-time 120 \
+              --output /dev/null "$url"
+            echo 'Healthy'
+          done
